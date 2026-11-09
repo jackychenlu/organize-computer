@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from organize_computer.scan import DEFAULT_SNAPSHOT_DIR, ROOT_FILES_KEY, human
+from organize_computer.scan import DEFAULT_SNAPSHOT_DIR, ROOT_FILES_KEY, human, use_utf8_console
 
 
 def latest_snapshots(snap_dir: Path) -> list[Path]:
@@ -35,22 +36,28 @@ def find_stale(snapshots: list[dict], min_bytes: int, older_than: datetime) -> l
                 if key == ROOT_FILES_KEY or newest is None or b["bytes"] < min_bytes:
                     continue
                 if datetime.fromisoformat(newest) < older_than:
+                    parts = key.split("/")
                     out.append(
                         {
                             "zone": snap["zone"],
-                            "path": f"{r['root']}\\{key.replace('/', chr(92))}",
+                            "path": os.path.join(r["root"], *parts),
                             "bytes": b["bytes"],
                             "files": b["files"],
                             "newest": newest,
-                            "depth": key.count("/") + 1,
+                            "depth": len(parts),
+                            # 用路徑元件判斷父子，字串排序會被 "old-x" 這類兄弟資料夾插在 "old" 與 "old\\sub" 中間
+                            "_parts": (r["root"], *parts),
                         }
                     )
-    # 父資料夾已經整個過期時，子資料夾不重複列
-    out.sort(key=lambda x: x["path"])
+    # 父資料夾已經整個過期時，子資料夾不重複列（也不重複算進總量）
+    out.sort(key=lambda x: len(x["_parts"]))
+    kept: set[tuple[str, ...]] = set()
     pruned: list[dict] = []
     for item in out:
-        if pruned and item["path"].startswith(pruned[-1]["path"] + "\\"):
+        p = item.pop("_parts")
+        if any(p[:i] in kept for i in range(2, len(p))):
             continue
+        kept.add(p)
         pruned.append(item)
     pruned.sort(key=lambda x: -x["bytes"])
     return pruned
@@ -63,14 +70,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--snapshots", type=Path, default=DEFAULT_SNAPSHOT_DIR)
     args = ap.parse_args(argv)
 
-    reconfigure = getattr(sys.stdout, "reconfigure", None)
-    if reconfigure:
-        reconfigure(encoding="utf-8", errors="replace")
+    use_utf8_console()
 
     snaps = []
     for p in latest_snapshots(args.snapshots):
         snap = json.loads(p.read_text(encoding="utf-8"))
-        if not any("newest" in b for r in snap["roots"] for b in r.get("buckets", {}).values()):
+        buckets = [b for r in snap["roots"] for b in r.get("buckets", {}).values()]
+        # 有資料夾統計、卻都沒有修改時間才是舊格式；所有路徑都不存在的區沒有統計，照常處理
+        if buckets and not any("newest" in b for b in buckets):
             print(f"[略過] {p.name} 是舊格式快照（沒有修改時間），請重掃這一區", file=sys.stderr)
             continue
         snaps.append(snap)

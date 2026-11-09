@@ -38,6 +38,19 @@ def test_find_stale_filters_and_prunes_children(tmp_path):
     assert items[0]["bytes"] == 4 * MB
 
 
+def test_prune_children_when_sibling_sorts_between(tmp_path):
+    """「old-x」的字串排序夾在「old」與「old\\sub」中間，子資料夾仍不能重複列、重複算。"""
+    write(tmp_path / "old" / "sub" / "f", 2 * MB, age_days=400)
+    write(tmp_path / "old-x" / "f", 3 * MB, age_days=400)
+    snap = scan_zone({"id": "t", "paths": [str(tmp_path)], "depth": 2})
+
+    items = find_stale([snap], min_bytes=1 * MB, older_than=datetime.now() - timedelta(days=180))
+    names = sorted(os.path.basename(i["path"]) for i in items)
+
+    assert names == ["old", "old-x"]
+    assert sum(i["bytes"] for i in items) == 5 * MB
+
+
 def test_latest_snapshot_per_zone(tmp_path):
     for name in ["a_20260101-000000", "a_20260201-000000", "b_20260101-000000"]:
         (tmp_path / f"{name}.json").write_text("{}")

@@ -92,7 +92,24 @@ def test_does_not_follow_junction(tmp_path):
     assert r.skipped_links == 1
 
 
-def test_missing_permission_counts_error(tmp_path):
+def test_zone_root_that_is_junction_is_skipped(tmp_path):
+    import subprocess
+
+    from organize_computer.scan import scan_zone
+
+    write(tmp_path / "real" / "a", 50)
+    done = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(tmp_path / "jn"), str(tmp_path / "real")],
+        capture_output=True,
+    )
+    if done.returncode != 0:
+        pytest.skip("無法建立 junction")
+    snap = scan_zone({"id": "t", "paths": [str(tmp_path / "jn")]})
+    assert snap["roots"][0].get("skipped_link") is True
+
+
+def test_unreadable_root_counts_error(tmp_path):
+    """scandir 失敗（這裡用不存在的路徑模擬）記一筆錯誤，不中斷掃描。"""
     r = scan_path(tmp_path / "nope", depth=1)
     assert r.errors == 1
 

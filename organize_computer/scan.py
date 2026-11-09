@@ -54,11 +54,19 @@ if os.name == "nt":
     _GetCompressedFileSizeW.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(wintypes.DWORD)]
     _GetCompressedFileSizeW.restype = wintypes.DWORD
 
+    def _long_path(path: str) -> str:
+        """超過 MAX_PATH 的路徑加上 \\\\?\\ 前綴，Win32 API 才讀得到。"""
+        if len(path) < 260 or path.startswith("\\\\?\\"):
+            return path
+        if path.startswith("\\\\"):
+            return "\\\\?\\UNC\\" + path[2:]
+        return "\\\\?\\" + path
+
     def allocated_size(path: str) -> int | None:
         """實際佔用磁碟的位元組數；失敗回 None。"""
         high = wintypes.DWORD(0)
         ctypes.set_last_error(0)
-        low = _GetCompressedFileSizeW(path, ctypes.byref(high))
+        low = _GetCompressedFileSizeW(_long_path(path), ctypes.byref(high))
         if low == 0xFFFFFFFF and ctypes.get_last_error() != 0:
             return None
         return (high.value << 32) | low
@@ -117,11 +125,33 @@ class ScanResult:
     seconds: float = 0.0
 
 
+# DirEntry.is_junction 與 os.path.isjunction 從 3.12 才有；更舊的版本認不出 junction 會走進去
+MIN_PYTHON = (3, 12)
+
+
+def require_python() -> None:
+    """Python 太舊就直接停下，不要在認不出 junction 的情況下掃描。"""
+    if sys.version_info < MIN_PYTHON:
+        raise SystemExit(
+            f"需要 Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} 以上（目前 {sys.version.split()[0]}）：舊版認不出 junction"
+        )
+
+
+def use_utf8_console() -> None:
+    """Windows 主控台預設 cp950，中文路徑會亂碼；stdout 與 stderr 都改用 UTF-8。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def _is_link(entry: os.DirEntry) -> bool:
-    if entry.is_symlink():
-        return True
-    is_junction = getattr(entry, "is_junction", None)
-    return bool(is_junction and is_junction())
+    return entry.is_symlink() or entry.is_junction()
+
+
+def is_link_path(path: str) -> bool:
+    """路徑本身是 symlink 或 junction。"""
+    return os.path.islink(path) or os.path.isjunction(path)
 
 
 def scan_path(
@@ -163,8 +193,18 @@ def scan_path(
             record_error(path, exc)
             continue
         has_entries = False
+        # 這個資料夾的檔案要累加到哪些統計（前 depth 層各一個）；每個資料夾只算一次，第一個檔案出現時才建立
+        dir_buckets: list[Bucket] | None = None
         with it:
-            for entry in it:
+            while True:
+                # 讀取中途也可能失敗（裝置錯誤、雲端檔、掃描途中被刪）：記一筆錯誤，這個資料夾到此為止
+                try:
+                    entry = next(it)
+                except StopIteration:
+                    break
+                except OSError as exc:
+                    record_error(path, exc)
+                    break
                 has_entries = True
                 try:
                     if _is_link(entry):
@@ -186,11 +226,11 @@ def scan_path(
                 mtime = st.st_mtime
                 res.total.add(size, mtime)
                 res.logical_total += logical
-                if rel:
-                    for k in range(1, len(rel) + 1):
-                        bucket("/".join(rel[:k])).add(size, mtime)
-                else:
-                    bucket(ROOT_FILES_KEY).add(size, mtime)
+                if dir_buckets is None:
+                    keys = ["/".join(rel[:k]) for k in range(1, len(rel) + 1)] if rel else [ROOT_FILES_KEY]
+                    dir_buckets = [bucket(k) for k in keys]
+                for b in dir_buckets:
+                    b.add(size, mtime)
 
                 if top_files:
                     item = (size, entry.path, logical)
@@ -240,6 +280,10 @@ def scan_zone(zone: dict, top_files: int = 50, progress=None) -> dict:
         if not os.path.isdir(os.path.expanduser(p)):
             roots.append({"root": norm(p), "missing": True})
             continue
+        # 根目錄本身是連結也不跟隨，否則內容會在指向的那一區再算一次
+        if is_link_path(os.path.expanduser(p)):
+            roots.append({"root": norm(p), "skipped_link": True})
+            continue
         r = scan_path(p, depth=depth, top_files=top_files, excludes=excludes, progress=progress)
         roots.append(
             {
@@ -285,6 +329,9 @@ def print_summary(snap: dict, limit: int = 20) -> None:
         if r.get("missing"):
             print(f"[不存在] {r['root']}")
             continue
+        if r.get("skipped_link"):
+            print(f"[略過連結] {r['root']}（symlink／junction 不跟隨）")
+            continue
         logical = ""
         if r["logical_bytes"] != r["total_bytes"]:
             logical = f"（帳面 {human(r['logical_bytes'])}）"
@@ -310,13 +357,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--top-files", type=int, default=50)
     args = ap.parse_args(argv)
 
-    # Windows 主控台預設 cp950，中文路徑會亂碼
-    for stream in (sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure:
-            reconfigure(encoding="utf-8", errors="replace")
+    require_python()
+    use_utf8_console()
 
-    zones ={z["id"]: z for z in load_zones(args.config)}
+    zones = {z["id"]: z for z in load_zones(args.config)}
     if not args.zones:
         for z in zones.values():
             print(f"{z['id']:<20} {z.get('name', '')}  {', '.join(z['paths'])}")
