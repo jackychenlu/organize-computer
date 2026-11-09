@@ -1,0 +1,25 @@
+# organize-computer
+
+分區掃描、整理、清理個人電腦檔案的工具（Python）。原則與用法見 `README.md`。
+
+## 指令
+
+```bash
+python -m pytest -q                                  # 測試（用暫存目錄，不碰真磁碟）
+python -m organize_computer.scan                     # 列出分區（config/zones.yaml）
+python -m organize_computer.scan <區 id>             # 掃一區，快照寫到 data/snapshots/
+python -m organize_computer.stale --days 180         # 從最新快照列出大而久沒動的資料夾
+```
+
+## 安全邊界（每條都有後果，不可違反）
+
+1. **Claude 不直接搬移或刪除使用者的檔案**。清理功能一律走「產生計畫 → 使用者確認 → 移到隔離區並記錄原路徑」，不寫直接刪除的程式路徑
+2. 掃描與 `stale` 只讀，可以直接跑；任何會改磁碟的指令（之後加的整理、清理、還原）執行前先問使用者
+3. 掃描一次一區、不平行（README 原則 1）；`C:\Windows`、`C:\` 整碟這類大區跑之前先告知會花多久
+4. `data/` 的快照含個人檔案路徑：不進 git、不貼到對話以外的地方
+5. 規則（垃圾、保留清單）寫在 `config/`，不寫死在程式
+
+## 慣例
+
+- 新功能附測試，測試只在 `tmp_path` 下建假目錄
+- symlink／junction 不跟隨（README「掃描的限制」）；新的走訪程式碼維持同樣行為
