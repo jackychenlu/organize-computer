@@ -1,0 +1,77 @@
+# 掃描分區：一次只掃一區，避免撞到記憶體上限。
+# depth：要彙總到第幾層子資料夾（1 = 只看第一層）。
+# exclude：要整個跳過的資料夾（絕對路徑，可用 ~）。
+
+zones:
+  # ---- C 槽 ----
+  - id: c-appdata-local
+    name: AppData\Local
+    paths: ["~/AppData/Local"]
+    depth: 2
+
+  - id: c-appdata-roaming
+    name: AppData\Roaming 與 LocalLow
+    paths: ["~/AppData/Roaming", "~/AppData/LocalLow"]
+    depth: 2
+
+  - id: c-home
+    name: 家目錄（不含 AppData）
+    paths: ["~"]
+    depth: 1
+    exclude: ["~/AppData"]
+
+  - id: c-other-users
+    name: 其他使用者資料夾
+    paths: ["C:/Users/CodexSandboxOffline", "C:/Users/Default", "C:/Users/訪客"]
+    depth: 1
+
+  - id: c-windows
+    name: C:\Windows（硬連結會重複計算，數字偏高）
+    paths: ["C:/Windows"]
+    depth: 1
+
+  - id: c-programs
+    name: 程式安裝目錄
+    paths: ["C:/Program Files", "C:/Program Files (x86)", "C:/ProgramData"]
+    depth: 1
+
+  - id: c-root-other
+    name: C 槽根目錄其他
+    paths:
+      - "C:/msys64"
+      - "C:/xampp"
+      - "C:/XboxGames"
+      - "C:/OneDriveTemp"
+      - "C:/$Recycle.Bin"
+      - "C:/Users/Public"
+      - "C:/Recovery"
+      - "C:/$WinREAgent"
+    depth: 1
+
+  # ---- D 槽 ----
+  - id: d-maple
+    name: D:\maple 工作區
+    paths: ["D:/maple"]
+    depth: 2
+
+  - id: d-games
+    name: D 槽遊戲
+    paths:
+      - "D:/SteamLibrary"
+      - "D:/Epic Games"
+      - "D:/Riot Games"
+      - "D:/Battle.net"
+      - "D:/game"
+    depth: 1
+
+  - id: d-other
+    name: D 槽其他
+    paths:
+      - "D:/Program Files"
+      - "D:/tools"
+      - "D:/Downloads"
+      - "D:/WindowsApps"
+      - "D:/$RECYCLE.BIN"
+      - "D:/VMProtect 3.9.6"
+      - "D:/Wise Registry Cleaner"
+    depth: 1
