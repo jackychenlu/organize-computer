@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# 掃描快照含個人檔案路徑，不進版控
+data/
