@@ -28,5 +28,5 @@ python -m organize_computer.stale --days 180         # 從最新快照列出大�
 
 本專案的埠段、Tailscale 入口等整台開發機共用的設定，集中記在 shared-runner repo
 （github.com/nexora-teddy/shared-runner，clone 在與本 repo 同層的 `shared-runner` 目錄），本檔不另存副本：
-`workspace/CLAUDE.md` 是索引，本專案的現況見 `docs/projects.md`。要新增或改埠、改 tailscale serve／funnel、
+`workspace/CLAUDE.md` 是索引，本專案的埠見 `docs/ports.md`、Tailscale 入口見 `docs/tailscale.md`。要新增或改埠、改 tailscale serve／funnel、
 改專案設定裡引用的 tailnet 網址，先照 `docs/change-process.md` 開 PR 申請，合併後才動手。
