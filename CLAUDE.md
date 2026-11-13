@@ -26,11 +26,7 @@ python -m organize_computer.stale --days 180         # 從最新快照列出大�
 
 ## 跨專案共用設定
 
-埠分配、Tailscale（serve／funnel）這類整台開發機共用的設定，統一記在 shared-runner repo
-（github.com/nexora-teddy/shared-runner，clone 在與本 repo 同層的 `shared-runner` 目錄）：`workspace/CLAUDE.md` 是索引，
-細節在 `docs/ports.md`、`docs/tailscale.md`。其他專案的埠、機器上的 Tailscale 設定去那裡查，不要在本專案另存副本。
-
-- 本專案：目前沒有固定埠
-- 要新增服務埠、改預設埠（compose／`.env.example` 的預設值）、改 tailscale serve／funnel，或改專案設定裡引用的 tailnet 網址：
-  先在 shared-runner 開分支改文件、開 PR 申請，PR 合併後才改本專案設定與機器上的 tailscale
-  （流程見 shared-runner `workspace/CLAUDE.md`「異動流程」）；只在自己的 `.env` 臨時覆寫埠避開衝突不用申請
+本專案的埠段、Tailscale 入口等整台開發機共用的設定，集中記在 shared-runner repo
+（github.com/nexora-teddy/shared-runner，clone 在與本 repo 同層的 `shared-runner` 目錄），本檔不另存副本：
+`workspace/CLAUDE.md` 是索引，本專案的埠見 `docs/ports.md`、Tailscale 入口見 `docs/tailscale.md`。要新增或改埠、改 tailscale serve／funnel、
+改專案設定裡引用的 tailnet 網址，先照 `docs/change-process.md` 開 PR 申請，合併後才動手。
