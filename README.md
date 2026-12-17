@@ -90,3 +90,11 @@ python -m pytest -q
 ## 授權
 
 MIT License，見 [LICENSE](LICENSE)。
+
+## English summary
+
+organize-computer scans a personal computer's disk usage zone by zone
+(defined in `config/zones.yaml`), writing JSON snapshots of directory sizes,
+file counts and the largest files. It is read-only: cleanup is planned and
+previewed first, and files are quarantined rather than deleted. Snapshots
+contain personal paths and are gitignored. MIT licensed.
