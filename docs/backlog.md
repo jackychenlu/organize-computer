@@ -1,6 +1,6 @@
 # 待辦需求
 
-本專案沒有 Trello 看板，待辦需求記在這裡，格式照 D 單章節（目的／分析／開發／測試／參考資料）。
+待辦需求記在這裡，格式分目的／分析／開發／測試／參考資料五節。
 做完的項目從本檔移除，歷程看 git。
 
 ---
@@ -65,4 +65,3 @@ README 原則 2「先預覽再執行」與原則 4「規則即資料」還沒有
 ### 參考資料
 
 - `CLAUDE.md` 安全規則、`README.md` 原則 3
-- 隔離區設計可參考同工作區 `security/crates/aegis-core/src/quarantine.rs`（isolate／list／restore）

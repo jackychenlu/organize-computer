@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 # 掃描快照含個人檔案路徑，不進版控
 data/
+# 個人工具設定，不進版控
+.claude/settings.local.json
