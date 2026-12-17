@@ -24,9 +24,7 @@ python -m organize_computer.stale --days 180         # 從最新快照列出大�
 - 新功能附測試，測試只在 `tmp_path` 下建假目錄
 - symlink／junction 不跟隨（README「掃描的限制」）；新的走訪程式碼維持同樣行為
 
-## 跨專案共用設定
+## 公開版注意事項
 
-本專案的埠段、Tailscale 入口等整台開發機共用的設定，集中記在 shared-runner repo
-（github.com/nexora-teddy/shared-runner，clone 在與本 repo 同層的 `shared-runner` 目錄），本檔不另存副本：
-`workspace/CLAUDE.md` 是索引，本專案的埠見 `docs/ports.md`、Tailscale 入口見 `docs/tailscale.md`。要新增或改埠、改 tailscale serve／funnel、
-改專案設定裡引用的 tailnet 網址，先照 `docs/change-process.md` 開 PR 申請，合併後才動手。
+- 本 repo 準備公開：不要把個人磁碟路徑、主機名、個人工具設定（如 `.claude/settings.json`）提交進來
+- `config/zones.yaml` 只放範例路徑；個人化設定留在本機，不要 commit

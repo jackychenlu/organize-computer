@@ -1,9 +1,17 @@
-# 掃描分區：一次只掃一區，避免撞到記憶體上限。
-# depth：要彙總到第幾層子資料夾（1 = 只看第一層）。
-# exclude：要整個跳過的資料夾（絕對路徑，可用 ~）。
+# 掃描分區範例：一次只掃一區，避免撞到記憶體上限。
+#
+# 這是公開版的範例設定，請依自己的磁碟配置修改：
+# - id：分區代號，指令列用它指定要掃哪一區（不可重複）
+# - name：顯示名稱
+# - paths：要掃的根目錄（絕對路徑，可用 ~ 代表家目錄）
+# - depth：要彙總到第幾層子資料夾（1 = 只看第一層）
+# - exclude：要整個跳過的資料夾（絕對路徑，可用 ~）
+#
+# 不需要的分區直接刪掉；其他磁碟（D:、E:…）照同樣格式往下加即可。
+# 注意：改好的設定若含個人路徑，公開 fork / 分享前請先檢查。
 
 zones:
-  # ---- C 槽 ----
+  # ---- C 槽（Windows 常見目錄）----
   - id: c-appdata-local
     name: AppData\Local
     paths: ["~/AppData/Local"]
@@ -20,11 +28,6 @@ zones:
     depth: 1
     exclude: ["~/AppData"]
 
-  - id: c-other-users
-    name: 其他使用者資料夾
-    paths: ["C:/Users/CodexSandboxOffline", "C:/Users/Default", "C:/Users/訪客"]
-    depth: 1
-
   - id: c-windows
     name: C:\Windows（硬連結會重複計算，數字偏高）
     paths: ["C:/Windows"]
@@ -35,43 +38,13 @@ zones:
     paths: ["C:/Program Files", "C:/Program Files (x86)", "C:/ProgramData"]
     depth: 1
 
-  - id: c-root-other
-    name: C 槽根目錄其他
-    paths:
-      - "C:/msys64"
-      - "C:/xampp"
-      - "C:/XboxGames"
-      - "C:/OneDriveTemp"
-      - "C:/$Recycle.Bin"
-      - "C:/Users/Public"
-      - "C:/Recovery"
-      - "C:/$WinREAgent"
-    depth: 1
-
-  # ---- D 槽 ----
-  - id: d-maple
-    name: D:\maple 工作區
-    paths: ["D:/maple"]
+  # ---- 其他磁碟（範例，改成自己的路徑）----
+  - id: d-data
+    name: D 槽資料
+    paths: ["D:/Data"]
     depth: 2
 
   - id: d-games
     name: D 槽遊戲
-    paths:
-      - "D:/SteamLibrary"
-      - "D:/Epic Games"
-      - "D:/Riot Games"
-      - "D:/Battle.net"
-      - "D:/game"
-    depth: 1
-
-  - id: d-other
-    name: D 槽其他
-    paths:
-      - "D:/Program Files"
-      - "D:/tools"
-      - "D:/Downloads"
-      - "D:/WindowsApps"
-      - "D:/$RECYCLE.BIN"
-      - "D:/VMProtect 3.9.6"
-      - "D:/Wise Registry Cleaner"
+    paths: ["D:/Games"]
     depth: 1

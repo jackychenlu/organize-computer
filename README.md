@@ -1,6 +1,11 @@
 # organize-computer
 
-分區掃描、整理、清理個人電腦檔案的工具。
+分區掃描、整理、清理個人電腦檔案的工具（Python，主要針對 Windows）。
+
+> A small Python tool that scans disk usage zone by zone (one zone at a time,
+> bounded memory), writes JSON snapshots, and lists large folders that have not
+> been touched in a long time as cleanup candidates. It is read-only: it never
+> moves or deletes your files.
 
 ## 原則
 
@@ -9,7 +14,37 @@
 3. **隔離取代刪除**：清理時先移到隔離區並記錄原路徑，可還原。
 4. **規則即資料**：什麼是垃圾、什麼要保留寫在設定檔，不寫死在程式。
 
-## 掃描
+目前已實作的是**唯讀**的掃描（`scan`）與過期資料夾清單（`stale`）；
+清理計畫與隔離區執行還在待辦（見 `docs/backlog.md`），不會動你的檔案。
+
+## 安裝
+
+需求：Python 3.10 以上，唯一相依套件是 PyYAML。
+
+```bash
+git clone https://github.com/jackychenlu/organize-computer.git
+cd organize-computer
+pip install -r requirements.txt
+```
+
+## 設定
+
+掃描分區寫在 `config/zones.yaml`（公開版附的是範例，請改成自己的磁碟配置）：
+
+```yaml
+zones:
+  - id: c-home            # 分區代號，指令列用它指定掃哪一區（不可重複）
+    name: 家目錄           # 顯示名稱
+    paths: ["~"]          # 要掃的根目錄（絕對路徑，可用 ~ 代表家目錄）
+    depth: 1              # 彙總到第幾層子資料夾
+    exclude: ["~/AppData"]  # 整個跳過的資料夾（可省略）
+```
+
+不需要的分區刪掉即可；其他磁碟（D:、E:…）照同樣格式往下加。
+
+## 使用
+
+### 掃描
 
 ```bash
 python -m organize_computer.scan                      # 列出所有分區
@@ -23,14 +58,35 @@ python -m organize_computer.scan c-home c-windows     # 依序掃多區（仍是
 - 前 `depth` 層子資料夾的大小（`depth` 在 zones.yaml 設定）
 - 最大的 50 個檔案（`--top-files` 可調）
 
+其他選項：`--config <路徑>` 指定別的設定檔，`--out <目錄>` 指定快照輸出目錄。
+
+### 找大而久沒動的資料夾
+
+```bash
+python -m organize_computer.stale --days 180          # 從最新快照列出候選
+python -m organize_computer.stale --days 90 --min-mb 500
+```
+
+`stale` 只讀快照、不碰磁碟。修改時間只能代表「最近有沒有寫入」，不能代表
+「有沒有在用」（例如只讀不寫的程式），所以結果是候選清單，要人判斷。
+
 ### 掃描的限制
 
 - 不跟隨 symlink／junction，避免繞回自己或重複計算。
 - 硬連結會重複計算，`C:\Windows`（WinSxS）的數字會偏高。
 - 沒有權限的資料夾會略過並計入錯誤數；用系統管理員身分執行可以看到更多。
+- 大小以「實際佔用磁碟」計算：稀疏檔、NTFS 壓縮檔、OneDrive 雲端佔位檔
+  會取實際佔用大小，帳面大小另外記在快照的 `logical` 欄位。
 
 ## 測試
 
 ```bash
+pip install pytest
 python -m pytest -q
 ```
+
+測試只在暫存目錄建假的目錄樹，不碰真磁碟。
+
+## 授權
+
+MIT License，見 [LICENSE](LICENSE)。
