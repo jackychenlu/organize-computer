@@ -5,3 +5,7 @@ __pycache__/
 data/
 # 個人工具設定，不進版控
 .claude/settings.local.json
+.env
+.env.*
+!.env.example
+.venv/

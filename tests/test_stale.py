@@ -32,7 +32,7 @@ def test_find_stale_filters_and_prunes_children(tmp_path):
     snap = scan_zone({"id": "t", "paths": [str(tmp_path)], "depth": 2})
 
     items = find_stale([snap], min_bytes=1 * MB, older_than=datetime.now() - timedelta(days=180))
-    paths = [i["path"].rsplit("\\", 1)[-1] for i in items]
+    paths = [i["path"].replace("\\", "/").rsplit("/", 1)[-1] for i in items]
 
     assert paths == ["old"]  # fresh 太新、tiny 太小、old 底下的子資料夾不重複列
     assert items[0]["bytes"] == 4 * MB

@@ -92,6 +92,7 @@ def test_does_not_follow_junction(tmp_path):
     assert r.skipped_links == 1
 
 
+@pytest.mark.skipif(os.name != "nt", reason="junction 只存在於 Windows")
 def test_zone_root_that_is_junction_is_skipped(tmp_path):
     import subprocess
 
