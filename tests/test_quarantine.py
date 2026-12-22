@@ -6,7 +6,7 @@ import pytest
 
 from organize_computer import plan as plan_mod
 from organize_computer import quarantine as q
-from organize_computer.plan import build_plans, keep_quarantine, load_rules, write_plan
+from organize_computer.plan import build_plans, load_rules, protect, write_plan
 from organize_computer.scan import norm, scan_zone
 
 
@@ -207,7 +207,7 @@ def test_quarantined_items_are_not_planned_again(env):
     write(env.disk / "junk" / "a")
     assert env.apply() == 0
     env.set_rules(pattern="**")
-    env.rules = keep_quarantine(env.rules, env.dirs)
+    env.rules = protect(env.rules, "隔離區", env.dirs)
     assert env.plan(depth=3)["items"] == []
 
 
