@@ -1,0 +1,49 @@
+# 清理規則範例：plan 指令用它從快照挑出清理候選。只產生計畫，不動檔案。
+#
+# 路徑樣式（keep 與 rules 共用，Windows 上不分大小寫）：
+# - 開頭必須是絕對路徑、~（家目錄）或 **
+# - *  比對一層裡的任意字元    ?  比對一個字元    ** 比對任意多層
+#
+# 注意：改好的規則若含個人路徑，公開 fork / 分享前請先檢查。
+
+# 保留清單：優先於所有規則。符合的檔案或資料夾、它底下的所有東西，以及包含它的資料夾，都不會列入計畫。
+keep:
+  - "~/Documents"
+  - "~/Desktop"
+  - "~/Pictures"
+  - "~/OneDrive*"
+  - "C:/Windows"
+  - "C:/Program Files"
+  - "C:/Program Files (x86)"
+  - "C:/ProgramData"
+  - "**/.git"
+  - "**/.ssh"
+
+# 清理規則：同一條規則的條件要全部符合。
+# - id：規則代號（不可重複）
+# - type：dir（資料夾）或 file（檔案）
+# - paths：路徑樣式，符合其中一個即可
+# - reason：為什麼可以清，會寫進計畫
+# - extensions：副檔名（可省略，只能用在 file）
+# - min_mb：至少多大（可省略）
+# - older_than_days：至少幾天沒修改（可省略）；資料夾看底下最新的檔案
+rules:
+  - id: temp-dirs
+    type: dir
+    paths: ["~/AppData/Local/Temp/*"]
+    older_than_days: 30
+    reason: 暫存資料夾，超過 30 天沒有寫入
+
+  - id: pip-cache
+    type: dir
+    paths: ["~/AppData/Local/pip/cache"]
+    older_than_days: 90
+    reason: pip 下載快取，需要時會重新下載
+
+  - id: old-installers
+    type: file
+    paths: ["~/Downloads/**"]
+    extensions: [".exe", ".msi", ".iso"]
+    min_mb: 100
+    older_than_days: 180
+    reason: 下載資料夾裡的舊安裝檔

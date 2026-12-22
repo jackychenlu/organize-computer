@@ -73,6 +73,9 @@ if os.name == "nt":
 
 else:
 
+    def _long_path(path: str) -> str:
+        return path
+
     def allocated_size(path: str) -> int | None:
         try:
             return os.stat(path, follow_symlinks=False).st_blocks * 512
@@ -312,6 +315,8 @@ def scan_zone(zone: dict, top_files: int = 50, progress=None) -> dict:
         "name": zone.get("name", zone["id"]),
         "depth": depth,
         "scanned_at": datetime.now().isoformat(timespec="seconds"),
+        # 上面的大小不含這些資料夾；plan 要知道才不會連它們一起搬走
+        "exclude": [norm(e) for e in excludes],
         "roots": roots,
     }
 
