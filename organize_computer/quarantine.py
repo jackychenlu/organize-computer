@@ -235,10 +235,12 @@ def apply_plan(plan: dict, plan_path: Path, rules: Rules, dirs: list[str], confi
 
         for batch, manifest in batches:
             for item in manifest["items"]:
+                # 使用者看清單的時候檔案可能又變了，搬之前再確認一次
+                _check_item(item, rules, dirs)
                 os.rename(_long_path(item["path"]), _long_path(_stored_path(batch, item)))
                 item["moved_at"] = datetime.now().isoformat(timespec="seconds")
                 _write_manifest(batch, manifest)
-    except (OSError, KeyboardInterrupt) as exc:
+    except (OSError, Blocked, KeyboardInterrupt) as exc:
         moved = count_moved()
         print(f"\n搬移中斷，已停下：{exc!r}", file=sys.stderr)
         print(f"已搬 {moved} 項，其餘留在原處。", file=sys.stderr)

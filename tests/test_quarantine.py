@@ -168,6 +168,21 @@ def test_item_changed_after_plan_is_not_moved(env):
     assert not (env.disk / "junk2").exists()
 
 
+def test_item_changed_while_confirming_is_not_moved(env, capsys):
+    write(env.disk / "junk1" / "a")
+    write(env.disk / "junk2" / "a")
+
+    def change_then_yes(prompt):
+        write(env.disk / "junk2" / "new", age_days=0)
+        return True
+
+    assert env.apply(confirm=change_then_yes) == 1
+    assert (env.disk / "junk2" / "new").exists()
+    assert "有變動" in capsys.readouterr().err
+    assert env.restore() == 0
+    assert (env.disk / "junk1" / "a").exists()
+
+
 def test_keep_added_after_plan_is_respected(env):
     write(env.disk / "junk" / "a")
     plan = env.plan()
