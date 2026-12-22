@@ -73,6 +73,9 @@ if os.name == "nt":
 
 else:
 
+    def _long_path(path: str) -> str:
+        return path
+
     def allocated_size(path: str) -> int | None:
         try:
             return os.stat(path, follow_symlinks=False).st_blocks * 512
