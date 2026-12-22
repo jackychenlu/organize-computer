@@ -4,8 +4,9 @@
 
 > A small Python tool that scans disk usage zone by zone (one zone at a time,
 > bounded memory), writes JSON snapshots, and lists large folders that have not
-> been touched in a long time as cleanup candidates. It is read-only: it never
-> moves or deletes your files.
+> been touched in a long time as cleanup candidates. Cleanup is planned from
+> rules, confirmed by you, and moved to a quarantine folder that can be
+> restored. It never deletes your files.
 
 ## 原則
 
@@ -14,8 +15,9 @@
 3. **隔離取代刪除**：清理時先移到隔離區並記錄原路徑，可還原。
 4. **規則即資料**：什麼是垃圾、什麼要保留寫在設定檔，不寫死在程式。
 
-目前已實作的都是**唯讀**的：掃描（`scan`）、過期資料夾清單（`stale`）與清理計畫（`plan`）。
-隔離區執行與還原還在待辦（見 `docs/backlog.md`），所以現在的指令都不會動你的檔案。
+掃描（`scan`）、過期資料夾清單（`stale`）與清理計畫（`plan`）都是**唯讀**的。
+只有隔離區的 `apply` 與 `restore` 會搬移檔案，而且都要你看過清單、輸入 `yes` 才會動。
+這個工具沒有刪除檔案的功能。
 
 ## 安裝
 
@@ -108,6 +110,30 @@ rules:
 
 其他選項：`--rules <路徑>` 指定規則檔，`--snapshots <目錄>`、`--out <目錄>` 指定輸入與輸出位置。
 
+### 隔離與還原
+
+先在 `config/quarantine.yaml` 設定隔離區位置，每個磁碟各放一個：
+
+```yaml
+dirs:
+  - "~/.organize-computer/quarantine"
+  - "D:/.organize-computer/quarantine"
+```
+
+```bash
+python -m organize_computer.quarantine apply data/plans/<計畫檔>.json   # 列出項目，輸入 yes 才搬
+python -m organize_computer.quarantine list                            # 看隔離區裡有哪些批次
+python -m organize_computer.quarantine restore <批次>                   # 列出項目，輸入 yes 才搬回原位
+```
+
+- 計畫檔可以先用編輯器打開，把不想搬的項目刪掉再執行 `apply`。
+- `apply` 會再檢查一次保留清單與現況。產生計畫後有變動的項目不搬。
+- 項目只會搬到**同一個磁碟**的隔離區。那個磁碟沒有設定隔離區時，項目留在原處。
+- 每批有自己的資料夾與 `manifest.json`，記錄原路徑、大小、時間、計畫與命中的規則。
+- 任何一項失敗就停下，已搬的可以用 `restore` 搬回去。
+- 還原時只要有一項的原路徑已經有東西，就整批不還原，不會覆蓋。
+- 隔離後檔案還在同一個磁碟上。確定不需要時，請自己刪除隔離區裡那一批的資料夾，空間才會釋放。
+
 ### 掃描的限制
 
 - 不跟隨 symlink／junction，避免繞回自己或重複計算。
@@ -133,6 +159,7 @@ MIT License，見 [LICENSE](LICENSE)。
 
 organize-computer scans a personal computer's disk usage zone by zone
 (defined in `config/zones.yaml`), writing JSON snapshots of directory sizes,
-file counts and the largest files. It is read-only: cleanup is planned and
-previewed first, and files are quarantined rather than deleted. Snapshots
+file counts and the largest files. Cleanup is planned from rules and
+previewed first; after you confirm, items are moved to a quarantine folder on
+the same drive and can be restored. Nothing is ever deleted. Snapshots and plans
 contain personal paths and are gitignored. MIT licensed.

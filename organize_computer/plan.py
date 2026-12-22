@@ -41,6 +41,7 @@ from organize_computer.scan import (
 from organize_computer.stale import latest_snapshots
 
 DEFAULT_RULES = PROJECT_ROOT / "config" / "rules.yaml"
+DEFAULT_QUARANTINE = PROJECT_ROOT / "config" / "quarantine.yaml"
 DEFAULT_PLAN_DIR = PROJECT_ROOT / "data" / "plans"
 
 PLAN_VERSION = 1
@@ -55,6 +56,10 @@ _RULE_FIELDS = {"id", "type", "paths", "reason", "extensions", "min_mb", "older_
 
 class RulesError(ValueError):
     """規則檔寫錯；訊息直接給使用者看。"""
+
+
+class QuarantineError(Exception):
+    """隔離區不能用；訊息直接給使用者看。"""
 
 
 # ---- 路徑樣式 ----
@@ -228,6 +233,17 @@ def load_rules(path: Path = DEFAULT_RULES) -> Rules:
     if dup:
         raise RulesError(f"規則檔有重複的 id：{sorted(dup)}")
     return Rules(keep=tuple((p, compile_pattern(p)) for p in data["keep"]), rules=rules)
+
+
+def load_quarantine_dirs(path: Path = DEFAULT_QUARANTINE) -> list[str]:
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    dirs = data.get("dirs") if isinstance(data, dict) else None
+    if not isinstance(dirs, list) or not dirs or not all(isinstance(d, str) and d for d in dirs):
+        raise QuarantineError("隔離區設定要有 dirs，至少一個路徑")
+    for d in dirs:
+        if not os.path.isabs(os.path.expanduser(d)):
+            raise QuarantineError(f"隔離區要用絕對路徑：{d}")
+    return [norm(d) for d in dirs]
 
 
 def protect(rules: Rules, label: str, paths: list[str]) -> Rules:
@@ -444,6 +460,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="依規則從最新快照產生清理計畫（不動檔案）")
     ap.add_argument("zones", nargs="*", help="要產生計畫的區 id；不給就用所有有快照的區")
     ap.add_argument("--rules", type=Path, default=DEFAULT_RULES)
+    ap.add_argument("--quarantine", type=Path, default=DEFAULT_QUARANTINE, help="隔離區設定檔")
     ap.add_argument("--snapshots", type=Path, default=DEFAULT_SNAPSHOT_DIR)
     ap.add_argument("--out", type=Path, default=DEFAULT_PLAN_DIR)
     args = ap.parse_args(argv)
@@ -452,9 +469,9 @@ def main(argv: list[str] | None = None) -> int:
     use_utf8_console()
 
     try:
-        rules = load_rules(args.rules)
-    except (RulesError, OSError) as exc:
-        print(f"規則檔有問題，沒有產生計畫：{exc}", file=sys.stderr)
+        rules = protect(load_rules(args.rules), "隔離區", load_quarantine_dirs(args.quarantine))
+    except (RulesError, QuarantineError, yaml.YAMLError, OSError) as exc:
+        print(f"設定檔有問題，沒有產生計畫：{exc}", file=sys.stderr)
         return 2
 
     snaps = [json.loads(p.read_text(encoding="utf-8")) for p in latest_snapshots(args.snapshots)]
