@@ -315,6 +315,8 @@ def scan_zone(zone: dict, top_files: int = 50, progress=None) -> dict:
         "name": zone.get("name", zone["id"]),
         "depth": depth,
         "scanned_at": datetime.now().isoformat(timespec="seconds"),
+        # 上面的大小不含這些資料夾；plan 要知道才不會連它們一起搬走
+        "exclude": [norm(e) for e in excludes],
         "roots": roots,
     }
 

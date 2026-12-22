@@ -163,6 +163,32 @@ def test_keep_written_through_link_protects_real_location(tmp_path, disk):
     assert plan["items"] == []
 
 
+def test_keep_root_protects_everything(tmp_path, disk):
+    write(disk / "junk" / "f")
+    root = disk.anchor.replace("\\", "/")  # / 或 C:/
+    assert run(tmp_path, disk, [rule(disk)], keep=[root])["items"] == []
+
+
+def test_dir_containing_zone_exclude_is_not_planned(tmp_path, disk):
+    """掃描時排除的資料夾不在快照的統計裡，也不能跟著上層一起被搬走。"""
+    write(disk / "d" / "private" / "f", 100)
+    write(disk / "d" / "cache" / "f", 10)
+    zone = {"id": "t", "paths": [str(disk)], "depth": 2, "exclude": [str(disk / "d" / "private")]}
+    [plan] = build_plans([scan_zone(zone)], load_rules(make_rules(tmp_path, [rule(disk, "**")])))
+    assert names(plan["items"]) == ["cache"]
+    assert "排除" in plan["skipped"][0]["reason"]
+
+
+def test_dir_containing_mount_point_is_not_planned(tmp_path, disk, monkeypatch):
+    write(disk / "d" / "mnt" / "f")
+    write(disk / "ok" / "f")
+    real = os.path.ismount
+    monkeypatch.setattr(plan_mod.os.path, "ismount", lambda p: os.path.basename(p) == "mnt" or real(p))
+    plan = run(tmp_path, disk, [rule(disk)])
+    assert names(plan["items"]) == ["ok"]
+    assert "掛載點" in plan["skipped"][0]["reason"]
+
+
 # ---- 以磁碟現況為準 ----
 
 

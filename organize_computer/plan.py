@@ -70,6 +70,8 @@ def _ancestors(key: str) -> list[str]:
     out = [key]
     while True:
         head = key.rsplit("/", 1)[0]
+        if not head and key != "/":
+            head = "/"
         if not head or head == key:
             return out
         out.append(head)
@@ -228,6 +230,15 @@ def load_rules(path: Path = DEFAULT_RULES) -> Rules:
     return Rules(keep=tuple((p, compile_pattern(p)) for p in data["keep"]), rules=rules)
 
 
+def protect(rules: Rules, label: str, paths: list[str]) -> Rules:
+    """把這些位置當成保留清單的一部分；paths 是實際路徑，不是樣式。"""
+    extra = []
+    for p in paths:
+        keys = {path_key(norm(p)), path_key(os.path.realpath(p))}
+        extra.append((f"{label} {p}", re.compile("|".join(re.escape(k) for k in sorted(keys)))))
+    return Rules(keep=(*rules.keep, *extra), rules=rules.rules)
+
+
 # ---- 檢查磁碟上的現況（只讀） ----
 
 
@@ -299,6 +310,8 @@ def inspect_path(path: str, rules: Rules) -> Found:
                     if _is_link(entry):
                         continue
                     if entry.is_dir(follow_symlinks=False):
+                        if os.path.ismount(_long_path(child)):
+                            raise Blocked(f"底下有掛載點：{child}")
                         stack.append((child, real_child))
                     else:
                         add(child, entry.stat(follow_symlinks=False))
@@ -327,6 +340,7 @@ def build_plans(snapshots: list[dict], rules: Rules, now: float | None = None) -
     plans = []
     matched = []  # (路徑層數, 計畫, 路徑, 比對用路徑, 候選類型, 規則)
     seen: set[str] = set()
+    zone_rules: dict[int, Rules] = {}
     for snap in snapshots:
         plan = {
             "version": PLAN_VERSION,
@@ -338,6 +352,7 @@ def build_plans(snapshots: list[dict], rules: Rules, now: float | None = None) -
             "skipped": [],
         }
         plans.append(plan)
+        zone_rules[id(plan)] = protect(rules, "掃描時排除的", snap.get("exclude", []))
         for kind, path, size, newest in _candidates(snap):
             key = path_key(path)
             if key in seen:
@@ -360,7 +375,7 @@ def build_plans(snapshots: list[dict], rules: Rules, now: float | None = None) -
         if any(a in planned for a in _ancestors(key)[1:]):
             continue
         try:
-            found = inspect_path(path, rules)
+            found = inspect_path(path, zone_rules[id(plan)])
             if found.type != kind:
                 raise Blocked("類型跟快照不同")
             rule = next((r for r in hits if r.matches_stats(found.bytes, found.newest, now)), None)
