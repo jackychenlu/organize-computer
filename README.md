@@ -19,7 +19,8 @@
 
 ## 安裝
 
-需求：Python 3.10 以上，唯一相依套件是 PyYAML。
+需求：Python 3.12 以上，唯一相依套件是 PyYAML。更舊的 Python 認不出 Windows 的
+junction，掃描時會走進去而重複計算，所以程式會直接停下。
 
 ```bash
 git clone https://github.com/jackychenlu/organize-computer.git
@@ -85,7 +86,7 @@ pip install pytest
 python -m pytest -q
 ```
 
-測試只在暫存目錄建假的目錄樹，不碰真磁碟。
+測試只在暫存目錄建假的目錄樹，不碰真磁碟。GitHub Actions 會在 Windows 與 Linux 上各跑一次。
 
 ## 授權
 
