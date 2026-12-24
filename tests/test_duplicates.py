@@ -50,6 +50,17 @@ def test_last_byte_difference_around_the_edge_sizes(tmp_path, size):
     assert find(tmp_path).groups == []
 
 
+def test_savings_use_the_space_on_disk(tmp_path, monkeypatch):
+    # 壓縮過的大檔案刪掉省不了多少，不該排在前面
+    for n in "ab":
+        write(tmp_path / f"packed{n}", b"x" * 900 * KB)
+        write(tmp_path / f"plain{n}", b"y" * 100 * KB)
+    real = {"packeda": 10 * KB, "packedb": 30 * KB}
+    monkeypatch.setattr(duplicates, "disk_size", lambda p, st: real.get(os.path.basename(p), st.st_size))
+    groups = find(tmp_path).groups
+    assert [(g["bytes"], duplicates.wasted(g)) for g in groups] == [(100 * KB, 100 * KB), (900 * KB, 10 * KB)]
+
+
 def test_small_empty_and_excluded_files_are_left_out(tmp_path):
     for n in "ab":
         write(tmp_path / f"small{n}", b"x" * 10)
