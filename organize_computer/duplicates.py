@@ -27,6 +27,7 @@ from organize_computer.scan import (
     _is_link,
     _iso,
     _long_path,
+    disk_size,
     human,
     is_link_path,
     load_zones,
@@ -43,7 +44,8 @@ CHUNK = 1024 * 1024
 
 @dataclass
 class Result:
-    # 每組：{"bytes": 單一檔案大小, "sha256": ..., "files": [{"path", "modified"}, ...]}
+    # 每組：{"bytes": 單一檔案的內容大小, "sha256": ..., "files": [{"path", "modified", "on_disk"}, ...]}
+    # on_disk 是實際佔用的空間；NTFS 壓縮或稀疏檔會比內容小很多
     groups: list[dict] = field(default_factory=list)
     checked: int = 0  # 達到大小門檻的檔案數
     cloud: int = 0
@@ -172,7 +174,10 @@ def find_duplicates(roots: list[tuple[str, list[str]]], min_bytes: int, progress
                     {
                         "bytes": size,
                         "sha256": hashes[group[0]],
-                        "files": [{"path": p, "modified": _iso(stats[p].st_mtime)} for p in group],
+                        "files": [
+                            {"path": p, "modified": _iso(stats[p].st_mtime), "on_disk": disk_size(p, stats[p])}
+                            for p in group
+                        ],
                     }
                 )
     res.groups.sort(key=lambda g: (-wasted(g), g["files"][0]["path"]))
@@ -180,8 +185,9 @@ def find_duplicates(roots: list[tuple[str, list[str]]], min_bytes: int, progress
 
 
 def wasted(group: dict) -> int:
-    """只留一份時可以省下的空間。"""
-    return group["bytes"] * (len(group["files"]) - 1)
+    """只留一份時至少可以省下的磁碟空間（假設留下佔用最多的那一份）。"""
+    sizes = [f["on_disk"] for f in group["files"]]
+    return sum(sizes) - max(sizes)
 
 
 def write_report(res: Result, zones: list[str], min_bytes: int, out_dir: Path) -> Path:
@@ -213,7 +219,7 @@ def write_report(res: Result, zones: list[str], min_bytes: int, out_dir: Path) -
 
 def print_summary(res: Result, limit: int) -> None:
     total = sum(wasted(g) for g in res.groups)
-    print(f"檢查 {res.checked:,} 個檔案，{len(res.groups)} 組內容相同；每組只留一份可省 {human(total)}")
+    print(f"檢查 {res.checked:,} 個檔案，{len(res.groups)} 組內容相同；每組只留一份，至少可省 {human(total)}")
     for path in res.missing:
         print(f"[沒有掃] {path}（不存在，或本身是連結）")
     if res.cloud:
@@ -221,7 +227,7 @@ def print_summary(res: Result, limit: int) -> None:
     if res.errors:
         print(f"[沒有比對] {res.errors} 個讀不到或比對途中有變動的項目，例如：{res.error_samples[0]}")
     for g in res.groups[:limit]:
-        print(f"\n  {human(g['bytes'])} × {len(g['files'])}，可省 {human(wasted(g))}")
+        print(f"\n  {human(g['bytes'])} × {len(g['files'])}，至少可省 {human(wasted(g))}")
         for f in g["files"]:
             print(f"    {f['modified'][:10] if f['modified'] else '—':10}  {f['path']}")
     if len(res.groups) > limit:
