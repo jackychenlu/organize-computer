@@ -6,7 +6,8 @@
 > bounded memory), writes JSON snapshots, and lists large folders that have not
 > been touched in a long time as cleanup candidates. Cleanup is planned from
 > rules, confirmed by you, and moved to a quarantine folder that can be
-> restored. It never deletes your files.
+> restored. It can also compare two snapshots to show what grew, and list
+> duplicate files. It never deletes your files.
 
 ## 原則
 
@@ -15,7 +16,8 @@
 3. **隔離取代刪除**：清理時先移到隔離區並記錄原路徑，可還原。
 4. **規則即資料**：什麼是垃圾、什麼要保留寫在設定檔，不寫死在程式。
 
-掃描（`scan`）、過期資料夾清單（`stale`）與清理計畫（`plan`）都是**唯讀**的。
+掃描（`scan`）、變動比對（`growth`）、重複檔案（`duplicates`）、過期資料夾清單（`stale`）
+與清理計畫（`plan`）都是**唯讀**的。
 只有隔離區的 `apply` 與 `restore` 會搬移檔案，而且都要你看過清單、輸入 `yes` 才會動。
 這個工具沒有刪除檔案的功能。
 
@@ -62,6 +64,31 @@ python -m organize_computer.scan c-home c-windows     # 依序掃多區（仍是
 - 最大的 50 個檔案（`--top-files` 可調）
 
 其他選項：`--config <路徑>` 指定別的設定檔，`--out <目錄>` 指定快照輸出目錄。
+
+### 看空間是被誰吃掉的
+
+```bash
+python -m organize_computer.growth                    # 每一區：最新快照跟前一份比
+python -m organize_computer.growth c-home --days 30   # 跟至少 30 天前的快照比
+python -m organize_computer.growth --min-mb 500       # 變動 500MB 以上才列（預設 100）
+```
+
+`growth` 比對同一區的兩份快照，列出變大、變小、新出現和不見的資料夾，以及新進清單或變大的
+大檔案。它只讀快照、不碰磁碟，所以平常固定掃一次，之後硬碟突然滿了就能直接查。
+兩次掃描的範圍不同（深度、排除清單、讀不到的項目數）時會提醒，因為差額可能不準。
+
+### 找重複檔案
+
+```bash
+python -m organize_computer.duplicates c-home              # 找 10MB 以上、內容相同的檔案
+python -m organize_computer.duplicates c-home d-data       # 兩區一起比對
+python -m organize_computer.duplicates c-home --min-mb 100
+```
+
+`duplicates` 直接讀磁碟，依「大小 → 頭尾 → 整個檔案的 SHA-256」逐步比對，列出每組只留一份
+可以省多少，完整清單寫到 `data/duplicates/`（不進版控）。它不搬移也不刪除檔案：內容相同不代表
+用不到，兩個程式可能各需要一份，要留哪一份請自己判斷。雲端佔位檔不會讀（讀了會觸發下載），
+硬連結只算一個。大檔案要整個讀過，第一次跑會花一段時間。
 
 ### 找大而久沒動的資料夾
 
@@ -159,7 +186,9 @@ MIT License，見 [LICENSE](LICENSE)。
 
 organize-computer scans a personal computer's disk usage zone by zone
 (defined in `config/zones.yaml`), writing JSON snapshots of directory sizes,
-file counts and the largest files. Cleanup is planned from rules and
+file counts and the largest files. `growth` compares two snapshots to show what
+ate the space, and `duplicates` lists files with identical content (read-only).
+Cleanup is planned from rules and
 previewed first; after you confirm, items are moved to a quarantine folder on
 the same drive and can be restored. Nothing is ever deleted. Snapshots and plans
 contain personal paths and are gitignored. MIT licensed.
