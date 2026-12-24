@@ -29,7 +29,8 @@ def find_stale(snapshots: list[dict], min_bytes: int, older_than: datetime) -> l
     out = []
     for snap in snapshots:
         for r in snap["roots"]:
-            if r.get("missing"):
+            # 不存在、或本身是連結而沒有掃的根目錄，沒有資料夾統計
+            if "buckets" not in r:
                 continue
             for key, b in r["buckets"].items():
                 newest = b.get("newest")
