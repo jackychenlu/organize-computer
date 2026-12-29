@@ -9,6 +9,8 @@
   <img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT-30363d?style=for-the-badge" alt="授權: MIT">
 </p>
 
+<h3><a href="README.en.md">English</a> | 繁體中文</h3>
+
 看清楚<b>硬碟被什麼吃掉</b>，再用<b>可以還原</b>的方式清理。
 
 <br>
@@ -18,13 +20,6 @@
 <i>圖裡的資料夾和檔案都是虛構的。</i>
 
 </div>
-
-> A small Python tool that scans disk usage zone by zone (one zone at a time,
-> bounded memory), writes JSON snapshots, and lists large folders that have not
-> been touched in a long time as cleanup candidates. Cleanup is planned from
-> rules, confirmed by you, and moved to a quarantine folder that can be
-> restored. It can also compare two snapshots to show what grew, and list
-> duplicate files. It never deletes your files.
 
 ## 功能特色 🎯
 
@@ -249,14 +244,3 @@ python -m pytest -q
 ## 授權 📄
 
 MIT License，見 [LICENSE](LICENSE)。
-
-## English summary
-
-organize-computer scans a personal computer's disk usage zone by zone
-(defined in `config/zones.yaml`), writing JSON snapshots of directory sizes,
-file counts and the largest files. `growth` compares two snapshots to show what
-ate the space, and `duplicates` lists files with identical content (read-only).
-Cleanup is planned from rules and
-previewed first; after you confirm, items are moved to a quarantine folder on
-the same drive and can be restored. Nothing is ever deleted. Snapshots and plans
-contain personal paths and are gitignored. MIT licensed.
