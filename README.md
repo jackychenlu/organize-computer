@@ -1,6 +1,23 @@
-# organize-computer
+<div align="center">
 
-分區掃描、整理、清理個人電腦檔案的工具（Python，主要針對 Windows）。
+<h1>organize-computer 🧹</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.12%2B-3776ab?style=for-the-badge" alt="python: 3.12+">
+  <img src="https://img.shields.io/badge/%E7%B3%BB%E7%B5%B1-Windows%20%E7%82%BA%E4%B8%BB-0078d4?style=for-the-badge" alt="系統: Windows 為主">
+  <img src="https://img.shields.io/badge/%E5%88%AA%E9%99%A4%E6%AA%94%E6%A1%88-%E4%B8%8D%E6%9C%83-2c7a4b?style=for-the-badge" alt="刪除檔案: 不會">
+  <img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT-30363d?style=for-the-badge" alt="授權: MIT">
+</p>
+
+看清楚<b>硬碟被什麼吃掉</b>，再用<b>可以還原</b>的方式清理。
+
+<br>
+
+![掃描一個虛構的家目錄：各資料夾的大小，以及最大的檔案](docs/images/scan.png)
+
+<i>圖裡的資料夾和檔案都是虛構的。</i>
+
+</div>
 
 > A small Python tool that scans disk usage zone by zone (one zone at a time,
 > bounded memory), writes JSON snapshots, and lists large folders that have not
@@ -9,22 +26,51 @@
 > restored. It can also compare two snapshots to show what grew, and list
 > duplicate files. It never deletes your files.
 
-## 原則
+## 功能特色 🎯
 
-1. **一次一區**：掃描依 `config/zones.yaml` 分區，一區掃完寫檔再掃下一區，不平行，避免撞記憶體上限。
-2. **先預覽再執行**：任何搬移／刪除都先產生計畫讓人確認。
-3. **隔離取代刪除**：清理時先移到隔離區並記錄原路徑，可還原。
-4. **規則即資料**：什麼是垃圾、什麼要保留寫在設定檔，不寫死在程式。
+- [x] **一次一區**：掃描依 `config/zones.yaml` 分區，一區掃完寫檔再掃下一區，不平行，避免撞記憶體上限
+- [x] **先預覽再執行**：任何搬移都先產生計畫讓你確認
+- [x] **隔離取代刪除**：清理時先移到隔離區並記錄原路徑，可還原
+- [x] **規則即資料**：什麼是垃圾、什麼要保留寫在設定檔，不寫死在程式
+- [x] **看空間是被誰吃掉的**：比較兩次掃描，列出變大的資料夾
+- [x] **找重複檔案**：比對內容，不是只看檔名
 
-掃描（`scan`）、變動比對（`growth`）、重複檔案（`duplicates`）、過期資料夾清單（`stale`）
-與清理計畫（`plan`）都是**唯讀**的。
-只有隔離區的 `apply` 與 `restore` 會搬移檔案，而且都要你看過清單、輸入 `yes` 才會動。
+| 指令 | 作用 | 會動到檔案嗎 |
+| :-- | :-- | :-- |
+| `scan` | 掃描一區，寫出快照 | 不會 |
+| `growth` | 比較兩份快照 | 不會 |
+| `duplicates` | 找內容相同的檔案 | 不會 |
+| `stale` | 列出大而久沒動的資料夾 | 不會 |
+| `plan` | 依規則產生清理計畫 | 不會 |
+| `quarantine apply`、`restore` | 搬進隔離區、搬回原位 | 會，要你看過清單、輸入 `yes` 才動 |
+
 這個工具沒有刪除檔案的功能。
 
-## 安裝
+## 運作方式 🧭
 
-需求：Python 3.12 以上，唯一相依套件是 PyYAML。更舊的 Python 認不出 Windows 的
-junction，掃描時會走進去而重複計算，所以程式會直接停下。
+```mermaid
+flowchart LR
+    Z["zones.yaml<br>要掃哪些地方"] --> S["scan"]
+    S --> P["快照"]
+    P --> G["growth<br>誰變大了"]
+    P --> T["stale<br>久沒動的"]
+    P --> L["plan<br>清理計畫"]
+    R["rules.yaml<br>保留清單和規則"] --> L
+    L --> Y{"你看過<br>輸入 yes"}
+    Y --> Q["隔離區<br>同一個磁碟"]
+    Q -.->|"restore"| O["搬回原位"]
+```
+
+## 環境需求 📦
+
+| 需要 | 用途 |
+| :-- | :-- |
+| Python 3.12 以上 | 更舊的版本認不出 Windows 的 junction，會重複計算，所以程式會直接停下 |
+| PyYAML | 唯一的相依套件，讀設定檔 |
+
+主要針對 Windows，Linux 也能執行，上面的圖就是在 Linux 上拍的。
+
+## 安裝 🚀
 
 ```bash
 git clone https://github.com/jackychenlu/organize-computer.git
@@ -32,7 +78,7 @@ cd organize-computer
 pip install -r requirements.txt
 ```
 
-## 設定
+## 設定 📝
 
 掃描分區寫在 `config/zones.yaml`（公開版附的是範例，請改成自己的磁碟配置）：
 
@@ -47,7 +93,7 @@ zones:
 
 不需要的分區刪掉即可；其他磁碟（D:、E:…）照同樣格式往下加。
 
-## 使用
+## 使用 🎮
 
 ### 掃描
 
@@ -90,6 +136,8 @@ python -m organize_computer.duplicates c-home --min-mb 100
 用不到，兩個程式可能各需要一份，要留哪一份請自己判斷。雲端佔位檔不會讀（讀了會觸發下載），
 硬連結只算一個。大檔案要整個讀過，第一次跑會花一段時間。
 
+![找到兩個內容相同的影片，只留一份可以省 120 MB](docs/images/duplicates.png)
+
 ### 找大而久沒動的資料夾
 
 ```bash
@@ -109,6 +157,8 @@ python -m organize_computer.plan c-appdata-local      # 只看一區
 
 `plan` 依 `config/rules.yaml` 從快照挑出候選，再到磁碟上逐項確認現況，把計畫寫到
 `data/plans/<區>_<時間>.json`（不進版控）並印出摘要。它只讀磁碟，不搬移也不刪除任何檔案。
+
+![清理計畫：三個很久沒動的舊安裝檔，搬走後可以少 1.2 GB](docs/images/plan.png)
 
 規則檔有兩段，公開版附的是範例，請改成自己的需求：
 
@@ -169,7 +219,25 @@ python -m organize_computer.quarantine restore <批次>                   # 列�
 - 大小以「實際佔用磁碟」計算：稀疏檔、NTFS 壓縮檔、OneDrive 雲端佔位檔
   會取實際佔用大小，帳面大小另外記在快照的 `logical` 欄位。
 
-## 測試
+## 常見問題 🤔
+
+### ❓ 隔離之後，空間沒有變多
+
+檔案還在同一個磁碟上。確定不需要時，請自己刪除隔離區裡那一批的資料夾。
+
+### ❓ `C:\Windows` 的數字比實際大
+
+硬連結會重複計算，WinSxS 特別明顯。
+
+### ❓ 有些資料夾掃不到
+
+沒有權限的資料夾會略過，並計入錯誤數。用系統管理員身分執行可以看到更多。
+
+### ❓ 可以自動清理，不用每次確認嗎？
+
+不行。`apply` 和 `restore` 一定要你看過清單、輸入 `yes`。
+
+## 開發 🛠️
 
 ```bash
 pip install pytest
@@ -178,7 +246,7 @@ python -m pytest -q
 
 測試只在暫存目錄建假的目錄樹，不碰真磁碟。GitHub Actions 會在 Windows 與 Linux 上各跑一次。
 
-## 授權
+## 授權 📄
 
 MIT License，見 [LICENSE](LICENSE)。
 
